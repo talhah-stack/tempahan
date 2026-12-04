@@ -4,5 +4,7 @@
 	"Manage Users": "Urus Pengguna",
 	"Manage Room": "Urus Bilik",
 	"Reports": "Laporan",
-	"Logout": "Log Keluar"
+	"Logout": "Log Keluar",
+	"Booking date cannot be in the past.": "Tarikh tempahan tidak boleh tarikh yang telah lepas.",
+	"This room is already booked on the selected date.": "Bilik ini telah ditempah pada tarikh yang dipilih."
 }
