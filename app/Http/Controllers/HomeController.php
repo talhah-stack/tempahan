@@ -9,6 +9,7 @@ use App\Models\Room;
 use App\Models\User;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 class HomeController extends Controller
 {
@@ -51,6 +52,44 @@ class HomeController extends Controller
 
     public function dashboardUser()
     {
-        return view('user.dashboard');
+        $user = Auth::user();
+        $today = Carbon::today();
+
+        $myBookings = Booking::where('user_id', $user->id);
+
+        $stats = [
+            'upcoming_approved' => (clone $myBookings)->where('status', 1)->whereDate('booking_date', '>=', $today)->count(),
+            'pending' => (clone $myBookings)->where('status', 0)->whereDate('booking_date', '>=', $today)->count(),
+            'total' => (clone $myBookings)->count(),
+        ];
+
+        // Tempahan akan datang yang masih aktif (menunggu atau lulus).
+        $upcoming = (clone $myBookings)
+            ->with('room')
+            ->whereIn('status', [0, 1])
+            ->whereDate('booking_date', '>=', $today)
+            ->orderBy('booking_date')
+            ->take(5)
+            ->get();
+
+        $next = $upcoming->firstWhere('status', 1);
+
+        // Keputusan terkini daripada admin.
+        $recentDecisions = (clone $myBookings)
+            ->with('room')
+            ->whereIn('status', [1, 2])
+            ->orderByDesc('updated_at')
+            ->take(5)
+            ->get();
+
+        // Bilik aktif yang belum ditempah (menunggu/lulus) untuk hari ini.
+        $availableToday = Room::where('status', 1)
+            ->whereDoesntHave('bookings', function ($query) use ($today) {
+                $query->whereDate('booking_date', $today)->whereIn('status', [0, 1]);
+            })
+            ->orderBy('name')
+            ->get();
+
+        return view('user.dashboard', compact('user', 'stats', 'upcoming', 'next', 'recentDecisions', 'availableToday'));
     }
 }
